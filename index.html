@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Генератор Паролей</title>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<style>
+  body { background: #0a0a0a; color: #00ff9d; font-family: Consolas, monospace; text-align: center; margin: 0; padding: 20px; }
+  h1 { color: #00ff9d; font-size: 2em; }
+  .container { background: #141414; max-width: 700px; margin: 0 auto; padding: 30px; border-radius: 8px; box-shadow: 0 0 20px #00ff9d33; }
+  label { display: block; margin-top: 15px; color: #d0d0d0; text-align: left; }
+  select, input[type=number], button { width: 100%; padding: 10px; margin-top: 5px; background: #1e1e1e; color: #00ff9d; border: 1px solid #00ff9d55; border-radius: 5px; font-family: Consolas; font-size: 1em; }
+  button { background: #00ff9d; color: #0a0a0a; font-weight: bold; cursor: pointer; margin-top: 20px; }
+  button:hover { background: #00b36b; }
+  .row { display: flex; gap: 10px; margin-top: 15px; }
+  .row > div { flex: 1; }
+  #output { margin-top: 20px; font-size: 1.2em; word-break: break-all; color: #00ff9d; min-height: 2em; }
+  #info { margin-top: 10px; color: #00bfff; font-size: 0.9em; }
+  footer { margin-top: 30px; color: #777; font-size: 0.8em; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🔐 Генератор Паролей</h1>
+  <p>23 метода • 2^256 • честная энтропия</p>
+
+  <label>Метод</label>
+  <select id="method">
+    <option value="classic">Классический</option>
+    <option value="letters_only">Только буквы</option>
+    <option value="digits_only">Только цифры</option>
+    <option value="pronounceable">Произносимый</option>
+    <option value="mnemonic">Мнемонический</option>
+    <option value="dictionary_based">Словарный</option>
+    <option value="pin">PIN-код</option>
+    <option value="hex_password">HEX</option>
+    <option value="base64_password">Base64</option>
+    <option value="uuid_style">UUID-стиль</option>
+    <option value="no_ambiguous">Без неоднозначных</option>
+    <option value="guaranteed_types">Гарантия типов</option>
+    <option value="patterned">По шаблону</option>
+    <option value="from_date">Из даты</option>
+    <option value="from_initials">По инициалам</option>
+    <option value="leet_speak">Leet speak</option>
+    <option value="hash_based">Хэш-пароль</option>
+    <option value="alternating">Чередование</option>
+    <option value="palindrome_style">Палиндром</option>
+    <option value="passphrase">Passphrase</option>
+    <option value="entropy_256">🔥 2^256 Base64</option>
+    <option value="entropy_256_alnum">🔥 2^256 Alnum</option>
+    <option value="entropy_256_strict">🔥 2^256 Strict</option>
+  </select>
+
+  <div class="row">
+    <div>
+      <label>Длина</label>
+      <input type="number" id="length" value="24" min="8" max="64">
+    </div>
+    <div>
+      <label>8+ цифр</label>
+      <input type="checkbox" id="force" checked style="width:auto; height:20px;">
+    </div>
+  </div>
+
+  <button onclick="generate()">⚡ Сгенерировать</button>
+
+  <div id="output">Нажми кнопку...</div>
+  <div id="info"></div>
+</div>
+
+<script>
+let pyodideReady = false;
+let pyodide;
+
+async function init() {
+  pyodide = await loadPyodide();
+  await pyodide.runPythonAsync(`
+    from password_gen import generate_for_web
+  `);
+  pyodideReady = true;
+  document.getElementById("output").innerText = "Готово!";
+}
+init();
+
+async function generate() {
+  if (!pyodideReady) { document.getElementById("output").innerText = "Загрузка Python..."; return; }
+  const method = document.getElementById("method").value;
+  const length = parseInt(document.getElementById("length").value);
+  const force = document.getElementById("force").checked;
+  const result = pyodide.globals.get("generate_for_web")(method, length, force);
+  const data = result.toJs();
+  result.destroy();
+  if (data.error) {
+    document.getElementById("output").innerText = "Ошибка: " + data.error;
+    document.getElementById("info").innerText = "";
+  } else {
+    document.getElementById("output").innerText = data.password;
+    document.getElementById("info").innerText = `Энтропия: ${data.entropy.toFixed(2)} бит • Стойкость: ${data.strength}`;
+  }
+}
+</script>
+</body>
+</html>
